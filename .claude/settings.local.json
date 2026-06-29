@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ipconfig:*)",
+      "Bash(netsh advfirewall:*)",
+      "Bash(curl:*)",
+      "Bash(netstat:*)",
+      "Bash(./gradlew assembleRelease:*)",
+      "Bash(./gradlew clean:*)",
+      "Bash(reg query:*)",
+      "Bash(echo:*)",
+      "Bash(pip show:*)",
+      "Bash(python:*)"
+    ]
+  }
+}

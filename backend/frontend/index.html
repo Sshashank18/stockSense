@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockSense — AI Portfolio Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070b13; --bg-card: #0d1520; --bg-card2: #101c2c; --bg-input: #0a1220;
+  --border: #1a2d45; --border-hi: #264060;
+  --cyan: #00d4ff; --cyan-g: rgba(0,212,255,.12);
+  --green: #00e676; --green-g: rgba(0,230,118,.12);
+  --red: #ff4757; --red-g: rgba(255,71,87,.12);
+  --amber: #ffa502; --amber-g: rgba(255,165,2,.12);
+  --purple: #a855f7; --purple-g: rgba(168,85,247,.12);
+  --text: #e2e8f0; --dim: #94a3b8; --muted: #4a6080;
+  --mono: 'JetBrains Mono',monospace; --ui: 'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);min-height:100vh;overflow-x:hidden}
+
+/* ── Ticker ── */
+.ticker-wrap{background:#040810;border-bottom:1px solid var(--border);overflow:hidden;height:30px;display:flex;align-items:center}
+.ticker-inner{display:flex;gap:0;animation:scroll 40s linear infinite;white-space:nowrap}
+.ti{padding:0 20px;font-family:var(--mono);font-size:11px;display:flex;gap:7px;align-items:center;border-right:1px solid var(--border)}
+.ti .s{color:var(--cyan);font-weight:600}.ti .p{color:var(--dim)}
+.ti .u{color:var(--green)}.ti .d{color:var(--red)}
+@keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ── Header ── */
+header{padding:14px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100;backdrop-filter:blur(8px)}
+.logo{display:flex;align-items:center;gap:10px}
+.lm{width:34px;height:34px;background:linear-gradient(135deg,var(--cyan),var(--purple));border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:16px;color:#000}
+.lt{font-size:18px;font-weight:700;letter-spacing:-.5px}.lt span{color:var(--cyan)}
+.ls{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.hdr-r{display:flex;align-items:center;gap:12px}
+.mstatus{display:flex;align-items:center;gap:7px;padding:5px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;font-size:12px}
+.mdot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pdot 1.5s infinite}
+@keyframes pdot{0%,100%{box-shadow:0 0 0 0 rgba(0,230,118,.5)}50%{box-shadow:0 0 0 5px rgba(0,230,118,0)}}
+.pill{padding:6px 16px;background:var(--cyan);color:#000;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--ui);transition:.2s}
+.pill:hover{background:#00b8d9;transform:translateY(-1px)}
+
+/* ── Nav ── */
+.nav{display:flex;gap:2px;padding:10px 24px;border-bottom:1px solid var(--border);overflow-x:auto}
+.nav::-webkit-scrollbar{height:0}
+.ntab{padding:7px 16px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:.2s;color:var(--muted);border:1px solid transparent;background:none;white-space:nowrap}
+.ntab:hover{color:var(--text);background:var(--bg-card)}
+.ntab.on{color:var(--cyan);background:var(--cyan-g);border-color:rgba(0,212,255,.25)}
+
+/* ── Layout ── */
+main{padding:20px 24px;max-width:1600px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+
+/* ── KPI cards ── */
+.kc{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;position:relative;overflow:hidden}
+.kc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kc.c::before{background:var(--cyan)}.kc.g::before{background:var(--green)}
+.kc.r::before{background:var(--red)}.kc.a::before{background:var(--amber)}.kc.p::before{background:var(--purple)}
+.kl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.kv{font-family:var(--mono);font-size:20px;font-weight:700}
+.ks{font-size:11px;color:var(--muted);margin-top:3px}
+.ks.up{color:var(--green)}.ks.dn{color:var(--red)}
+
+/* ── Cards ── */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;overflow:hidden}
+.ch{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.ct{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.cb{padding:14px 18px}
+.badge{font-size:10px;padding:2px 7px;border-radius:8px;font-family:var(--mono);font-weight:600}
+.bc{background:var(--cyan-g);color:var(--cyan);border:1px solid rgba(0,212,255,.25)}
+.bg{background:var(--green-g);color:var(--green);border:1px solid rgba(0,230,118,.25)}
+.br{background:var(--red-g);color:var(--red);border:1px solid rgba(255,71,87,.25)}
+.ba{background:var(--amber-g);color:var(--amber);border:1px solid rgba(255,165,2,.25)}
+.bp{background:var(--purple-g);color:var(--purple);border:1px solid rgba(168,85,247,.25)}
+
+/* ── Table ── */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:600;padding:9px 11px;text-align:left;border-bottom:1px solid var(--border)}
+.tbl td{padding:12px 11px;font-size:12px;border-bottom:1px solid rgba(26,45,69,.4)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(0,212,255,.02)}
+.sn{font-weight:600;font-size:13px}.sm{font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:1px}
+.mono{font-family:var(--mono)}.up{color:var(--green)}.dn{color:var(--red)}.neutral{color:var(--muted)}
+.stag{font-size:10px;padding:2px 6px;border-radius:4px;font-family:var(--mono);font-weight:600}
+.tg{background:rgba(167,139,250,.15);color:#a78bfa}
+.tz{background:rgba(245,158,11,.15);color:#f59e0b}
+.tm{background:rgba(148,163,184,.15);color:#94a3b8}
+.sig{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:14px;font-size:10px;font-weight:600;white-space:nowrap}
+.sh{background:var(--amber-g);color:var(--amber);border:1px solid rgba(255,165,2,.25)}
+.sb{background:var(--green-g);color:var(--green);border:1px solid rgba(0,230,118,.25)}
+.sr{background:var(--red-g);color:var(--red);border:1px solid rgba(255,71,87,.25)}
+.sw{background:var(--cyan-g);color:var(--cyan);border:1px solid rgba(0,212,255,.25)}
+
+/* ── Insight items ── */
+.ii{padding:12px 14px;border-radius:9px;margin-bottom:9px;border-left:3px solid;background:var(--bg-card2)}
+.ii.bull{border-color:var(--green)}.ii.bear{border-color:var(--red)}
+.ii.cau{border-color:var(--amber)}.ii.inf{border-color:var(--cyan)}
+.it{font-size:13px;font-weight:600;margin-bottom:3px}
+.id{font-size:12px;color:var(--dim);line-height:1.6}
+.im{font-size:10px;color:var(--muted);margin-top:6px;font-family:var(--mono);display:flex;gap:10px}
+.iconf{color:var(--cyan)}
+
+/* ── Intraday ── */
+.ip{background:var(--bg-card2);border:1px solid var(--border);border-radius:9px;padding:13px;margin-bottom:9px}
+.iph{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.ipn{font-weight:700;font-size:14px}
+.ipt{font-size:10px;padding:2px 7px;border-radius:4px;font-family:var(--mono);font-weight:600}
+.long{background:var(--green-g);color:var(--green)}.short{background:var(--red-g);color:var(--red)}
+.levels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:7px}
+.lv{background:var(--bg-card);border-radius:6px;padding:7px 9px}
+.ll{font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:.4px;margin-bottom:1px}
+.lval{font-family:var(--mono);font-size:12px;font-weight:600}
+.lv.en .lval{color:var(--cyan)}.lv.tg .lval{color:var(--green)}.lv.sl .lval{color:var(--red)}
+.pr{font-size:11px;color:var(--dim);margin-top:7px}
+.rr{font-size:11px;color:var(--amber);font-family:var(--mono);margin-top:3px}
+
+/* ── Exit alerts ── */
+.ea{background:var(--bg-card2);border:1px solid;border-radius:9px;padding:13px 15px;margin-bottom:9px;display:flex;align-items:flex-start;gap:11px}
+.ea.urg{border-color:rgba(255,71,87,.35)}.ea.warn{border-color:rgba(255,165,2,.35)}
+.eicon{font-size:18px;flex-shrink:0}
+.estock{font-weight:700;font-size:13px}.ereason{font-size:11px;color:var(--dim);margin-top:2px;line-height:1.5}
+.eaction{font-size:11px;font-weight:600;margin-top:5px}
+.ea.urg .eaction{color:var(--red)}.ea.warn .eaction{color:var(--amber)}
+
+/* ── Chat ── */
+.chat-msgs{height:300px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.chat-msgs::-webkit-scrollbar{width:3px}
+.chat-msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.bubble{max-width:88%;padding:11px 13px;border-radius:11px;font-size:12px;line-height:1.6}
+.bubble.ai{background:var(--bg-card2);border:1px solid var(--border);border-bottom-left-radius:3px;align-self:flex-start}
+.bubble.user{background:var(--cyan-g);border:1px solid rgba(0,212,255,.2);border-bottom-right-radius:3px;align-self:flex-end}
+.bm{font-size:10px;color:var(--muted);margin-bottom:5px;font-family:var(--mono)}
+.chat-bar{display:flex;gap:9px;padding:11px 14px;border-top:1px solid var(--border);background:var(--bg-card)}
+.ci{flex:1;background:var(--bg-input);border:1px solid var(--border);border-radius:7px;padding:9px 12px;color:var(--text);font-size:12px;font-family:var(--ui);outline:none;transition:.2s}
+.ci:focus{border-color:rgba(0,212,255,.4)}
+.ci::placeholder{color:var(--muted)}
+.sb2{padding:9px 16px;background:var(--cyan);color:#000;border:none;border-radius:7px;font-weight:600;font-size:12px;cursor:pointer;font-family:var(--ui);transition:.2s}
+.sb2:hover{background:#00b8d9}.sb2:disabled{opacity:.4;cursor:not-allowed}
+.qbtns{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+.qb{padding:5px 11px;background:var(--bg-card2);border:1px solid var(--border);border-radius:14px;font-size:11px;color:var(--dim);cursor:pointer;transition:.2s}
+.qb:hover{border-color:rgba(0,212,255,.3);color:var(--cyan)}
+
+/* ── Platform cards ── */
+.pc{background:var(--bg-card2);border:1px solid var(--border);border-radius:9px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.2s;margin-bottom:9px}
+.pc:hover{border-color:rgba(0,212,255,.3)}
+.pc.conn{border-color:rgba(0,230,118,.3)}
+.picon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.pname{font-weight:600;font-size:13px}.pstatus{font-size:11px;margin-top:1px}
+.con-txt{color:var(--green)}.dis-txt{color:var(--muted)}
+
+/* ── Upload zone ── */
+.upz{border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:.3s;margin-bottom:14px}
+.upz:hover{border-color:rgba(0,212,255,.4);background:var(--cyan-g)}
+.ui2{font-size:32px;margin-bottom:8px}.ut{font-size:13px;color:var(--dim)}.us{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── Inputs ── */
+input[type=text],input[type=number],input[type=password],select{background:var(--bg-input);border:1px solid var(--border);border-radius:7px;padding:8px 11px;color:var(--text);font-size:12px;font-family:var(--ui);outline:none;transition:.2s;width:100%}
+input:focus,select:focus{border-color:rgba(0,212,255,.4)}
+select{cursor:pointer}
+label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px}
+.field{margin-bottom:10px}
+.minput{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end}
+
+/* ── Alloc bars ── */
+.arow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.aname{font-size:12px;width:90px;flex-shrink:0;color:var(--dim)}
+.abar-w{flex:1;background:var(--bg);border-radius:3px;height:7px;overflow:hidden}
+.abar{height:100%;border-radius:3px;transition:width .8s ease}
+.apct{font-family:var(--mono);font-size:11px;color:var(--muted);width:36px;text-align:right}
+
+/* ── Sector mini ── */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sb3{background:var(--bg-card2);border-radius:7px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center}
+.sbn{font-size:11px;color:var(--dim)}.sbv{font-family:var(--mono);font-size:11px;font-weight:600}
+
+/* ── Typing ── */
+.typing{display:flex;gap:4px;align-items:center}
+.typing span{width:5px;height:5px;background:var(--cyan-dim, #0099bb);border-radius:50%;animation:bounce .9s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* ── Tabs ── */
+.ts{display:none}.ts.on{display:block}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;z-index:9999;animation:slide-in .3s ease;max-width:320px}
+@keyframes slide-in{from{transform:translateX(30px);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast.ok{border-left:3px solid var(--green)}.toast.err{border-left:3px solid var(--red)}.toast.info{border-left:3px solid var(--cyan)}
+
+/* ── Loading spinner ── */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:32px 16px;color:var(--muted)}
+.empty .ei{font-size:36px;margin-bottom:10px}.empty .et{font-size:14px;font-weight:600;color:var(--dim);margin-bottom:5px}.empty .ed{font-size:12px;line-height:1.6}
+
+/* ── Responsive ── */
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){main{padding:14px}header{padding:10px 14px}.nav{padding:8px 14px}.kpis{grid-template-columns:1fr 1fr}.g2,.g3{grid-template-columns:1fr}.minput{grid-template-columns:1fr 1fr}}
+
+/* ── Pulse ── */
+.pulse{animation:vpulse 2.5s ease-in-out infinite}
+@keyframes vpulse{0%,100%{text-shadow:0 0 8px rgba(0,230,118,.3)}50%{text-shadow:0 0 18px rgba(0,230,118,.6)}}
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="ticker-wrap"><div class="ticker-inner" id="ticker"></div></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="lm">S</div>
+    <div><div class="lt">Stock<span>Sense</span></div><div class="ls">AI Portfolio Intelligence v2</div></div>
+  </div>
+  <div class="hdr-r">
+    <div class="mstatus">
+      <div class="mdot"></div>
+      <span style="font-size:11px;color:var(--dim)">NSE/BSE</span>
+      <span id="mtime" style="font-family:var(--mono);font-size:11px;color:var(--green)">OPEN</span>
+    </div>
+    <button class="pill" onclick="showTab('platforms')">+ Import Portfolio</button>
+  </div>
+</header>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="ntab on" onclick="showTab('dashboard',this)">📊 Dashboard</button>
+  <button class="ntab" onclick="showTab('portfolio',this)">💼 Holdings</button>
+  <button class="ntab" onclick="showTab('intraday',this)">⚡ Intraday</button>
+  <button class="ntab" onclick="showTab('signals',this)">🚨 Exit Signals</button>
+  <button class="ntab" onclick="showTab('ai',this)">🤖 AI Advisor</button>
+  <button class="ntab" onclick="showTab('platforms',this)">🔗 Platforms</button>
+  <button class="ntab" onclick="showTab('settings',this)">⚙️ Settings</button>
+</div>
+
+<main>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="ts on" id="tab-dashboard">
+  <div class="kpis">
+    <div class="kc c"><div class="kl">Portfolio Value</div><div class="kv" id="k-val">₹—</div><div class="ks" id="k-val-s">Loading...</div></div>
+    <div class="kc g"><div class="kl">Total P&L</div><div class="kv pulse" id="k-pnl">₹—</div><div class="ks" id="k-pnl-s">—</div></div>
+    <div class="kc a"><div class="kl">Today's P&L</div><div class="kv" id="k-today">₹—</div><div class="ks" id="k-today-s">—</div></div>
+    <div class="kc p"><div class="kl">Invested</div><div class="kv" id="k-inv">₹—</div><div class="ks neutral" id="k-inv-s">—</div></div>
+    <div class="kc r"><div class="kl">Exit Signals</div><div class="kv" id="k-exits">—</div><div class="ks neutral" id="k-exits-s">Run scan</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div class="ct">🧠 Daily AI Insights <span class="badge bc">LIVE</span></div>
+        <button class="pill" style="font-size:11px;padding:5px 12px" onclick="loadInsights()">Refresh</button></div>
+      <div class="cb" id="insights-box"><div class="empty"><div class="ei">📤</div><div class="et">Import your portfolio first</div><div class="ed">Connect Groww/Zerodha or add stocks manually</div></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">📊 Allocation</div></div>
+      <div class="cb" id="alloc-box"><div class="empty"><div class="ei">🥧</div><div class="et">No data</div><div class="ed">Add holdings to see allocation</div></div></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="ch"><div class="ct">🚀 Top Performers</div><span class="badge bg">TODAY</span></div>
+      <div class="cb" id="top-box"><div class="empty"><div class="ei">📈</div><div class="ed">Add stocks to track performance</div></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">⚡ Intraday Preview</div><span class="badge ba">AI</span></div>
+      <div class="cb" id="intra-prev"><div class="empty"><div class="ei">⚡</div><div class="ed">Go to Intraday tab to generate picks</div></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">🌐 Market Pulse</div><span class="badge bc">NSE</span></div>
+      <div class="cb"><div class="sg" id="mkt-box"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ HOLDINGS ══════════ -->
+<div class="ts" id="tab-portfolio">
+  <div class="card">
+    <div class="ch">
+      <div class="ct">💼 Holdings <span class="badge bc" id="hold-count">0</span></div>
+      <div style="display:flex;gap:8px">
+        <button class="qb" onclick="exportCSV()">↓ Export CSV</button>
+        <button class="pill" style="font-size:11px;padding:6px 13px" onclick="aiPortfolioAnalysis()">🧠 Full Analysis</button>
+      </div>
+    </div>
+    <div id="holdings-tbl"><div class="empty"><div class="ei">💼</div><div class="et">No holdings</div><div class="ed">Import from a platform or add stocks manually below.</div></div></div>
+  </div>
+</div>
+
+<!-- ══════════ INTRADAY ══════════ -->
+<div class="ts" id="tab-intraday">
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div class="ct">⚡ AI Intraday Picks <span class="badge ba">GENERATED</span></div>
+        <button class="pill" style="font-size:11px;padding:6px 13px" onclick="loadIntraday()">Generate</button></div>
+      <div class="cb" id="intra-box"><div class="empty"><div class="ei">⚡</div><div class="et">Generate Picks</div><div class="ed">AI analyses momentum, volume and your holdings to suggest intraday trades.</div></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">📋 Risk Rules</div></div>
+      <div class="cb">
+        <div class="ii inf"><div class="it">⚠️ Risk per Trade</div><div class="id">Never risk more than 1-2% of capital. Always enter a stop-loss order before taking the trade.</div></div>
+        <div class="ii bull"><div class="it">✅ Entry Discipline</div><div class="id">Wait for price to reach entry zone. Never chase a breakout that's already moved 1%+ beyond the level.</div></div>
+        <div class="ii cau"><div class="it">🕑 Best Trading Window</div><div class="id">Most reliable setups: 9:45–11:30 AM and 1:00–2:30 PM. Avoid first and last 30 minutes.</div></div>
+        <div class="ii bear"><div class="it">🛑 Square Off</div><div class="id">Close ALL intraday positions by 3:10 PM regardless of P&L. Never convert a loss-making intraday to delivery without analysis.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ EXIT SIGNALS ══════════ -->
+<div class="ts" id="tab-signals">
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div class="ct">🚨 Exit Alerts <span class="badge br" id="exit-badge">0</span></div>
+        <button class="pill" style="font-size:11px;padding:6px 13px" onclick="loadExitSignals()">🔍 Scan Now</button></div>
+      <div class="cb" id="exit-box"><div class="empty"><div class="ei">🚨</div><div class="et">Run a scan</div><div class="ed">Click "Scan Now" to identify stocks that need attention today.</div></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">📖 Exit Framework</div></div>
+      <div class="cb">
+        <div class="ea urg"><div class="eicon">🔴</div><div><div class="estock">Stop-Loss Triggered</div><div class="ereason">Price has broken your SL. Exit immediately — no averaging down. Capital preservation first.</div></div></div>
+        <div class="ea urg"><div class="eicon">📉</div><div><div class="estock">Fundamental Deterioration</div><div class="ereason">Bad quarterly results, management change, or accounting irregularities — exit fast.</div></div></div>
+        <div class="ea warn"><div class="eicon">🟡</div><div><div class="estock">Target Achieved (>25% gain)</div><div class="ereason">Book 50-75% of position. Set trailing stop-loss for remaining quantity.</div></div></div>
+        <div class="ea warn"><div class="eicon">📊</div><div><div class="estock">Overvaluation Alert</div><div class="ereason">PE significantly above sector average. Gradually reduce exposure over 2-3 weeks.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ AI ADVISOR ══════════ -->
+<div class="ts" id="tab-ai">
+  <div class="card">
+    <div class="ch"><div class="ct">🤖 AI Portfolio Advisor <span class="badge bp">CLAUDE</span></div>
+      <span style="font-size:11px;color:var(--muted)">Powered by Claude · Knows your live portfolio</span></div>
+    <div class="chat-msgs" id="chat-msgs">
+      <div class="bubble ai"><div class="bm">🤖 StockSense AI · Now</div>
+        Namaste! 🙏 I'm your AI portfolio advisor — connected to your live holdings and real-time prices.<br><br>
+        Ask me anything: daily analysis, when to exit, intraday ideas, stock recommendations, risk review, sector outlook... I'll give you specific, actionable advice based on your actual portfolio.
+      </div>
+    </div>
+    <div class="qbtns">
+      <button class="qb" onclick="qask('Analyse my full portfolio and give today\\'s key insights')">📊 Daily Insights</button>
+      <button class="qb" onclick="qask('Which stocks should I exit or reduce today and why?')">🚨 Exit Signals</button>
+      <button class="qb" onclick="qask('Give me 3 intraday picks for today with entry, targets and stop-loss')">⚡ Intraday Picks</button>
+      <button class="qb" onclick="qask('What is my overall portfolio risk? How can I improve diversification?')">🛡️ Risk Review</button>
+      <button class="qb" onclick="qask('Suggest 5 stocks to add for better long-term returns')">💡 Stock Ideas</button>
+      <button class="qb" onclick="qask('Which sectors are performing best today and how does that affect my portfolio?')">🌐 Sector View</button>
+    </div>
+    <div class="chat-bar">
+      <input class="ci" id="chat-in" placeholder="Ask about your portfolio, market conditions, trade setups..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}">
+      <button class="sb2" id="send-btn" onclick="sendChat()">Send ↗</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PLATFORMS ══════════ -->
+<div class="ts" id="tab-platforms">
+  <div class="g2">
+    <!-- LEFT: Integrations -->
+    <div class="card">
+      <div class="ch"><div class="ct">🔗 Import Sources</div></div>
+      <div class="cb">
+
+        <!-- Zerodha API -->
+        <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+          <div style="font-size:12px;font-weight:600;color:var(--amber);margin-bottom:10px">⚡ Zerodha Kite (Live API)</div>
+          <div class="field"><label>API Key</label><input type="text" id="z-apikey" placeholder="Your Zerodha API Key"></div>
+          <div class="field"><label>API Secret</label><input type="password" id="z-apisecret" placeholder="Your API Secret"></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="pill" style="font-size:11px;padding:7px 14px;flex:1" onclick="zerodhaLogin()">🔑 Get Login URL</button>
+            <button class="pill" style="font-size:11px;padding:7px 14px;background:#0d1520;color:var(--cyan);flex:1;border:1px solid rgba(0,212,255,.3)" onclick="showZerodhaToken()">Enter Token →</button>
+          </div>
+          <div id="z-token-row" style="display:none;margin-top:10px">
+            <div class="field"><label>Request Token (from redirect URL)</label><input type="text" id="z-reqtoken" placeholder="Paste request_token here"></div>
+            <button class="pill" style="font-size:11px;padding:7px 14px;width:100%;margin-top:6px" onclick="zerodhaConnect()">Connect & Import Holdings</button>
+          </div>
+          <div id="z-status" style="margin-top:8px;font-size:11px;color:var(--muted)"></div>
+        </div>
+
+        <!-- CSV Upload -->
+        <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+          <div style="font-size:12px;font-weight:600;color:var(--purple);margin-bottom:10px">📄 CSV Upload (Groww / Zerodha)</div>
+          <div class="upz" onclick="document.getElementById('csv-file').click()">
+            <div class="ui2">📂</div>
+            <div class="ut">Upload broker statement CSV</div>
+            <div class="us">Groww: Portfolio → Export · Zerodha: Console → Portfolio → Download</div>
+          </div>
+          <input type="file" id="csv-file" accept=".csv" style="display:none" onchange="uploadCSV(event)">
+          <div class="field"><label>Platform</label>
+            <select id="csv-platform"><option>Groww</option><option>Zerodha</option><option>Other</option></select>
+          </div>
+        </div>
+
+        <!-- Screenshot / PDF -->
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--green);margin-bottom:10px">📸 Screenshot / PDF (AI reads it)</div>
+          <div class="upz" onclick="document.getElementById('img-file').click()">
+            <div class="ui2">🤖</div>
+            <div class="ut">Upload portfolio screenshot or PDF</div>
+            <div class="us">AI will extract all stock holdings automatically</div>
+          </div>
+          <input type="file" id="img-file" accept=".jpg,.jpeg,.png,.webp,.pdf" style="display:none" onchange="uploadImage(event)">
+          <div class="field"><label>Platform shown in screenshot</label>
+            <select id="img-platform"><option>Groww</option><option>Zerodha</option><option>Other</option></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Manual add -->
+    <div class="card">
+      <div class="ch"><div class="ct">✏️ Manual Entry</div></div>
+      <div class="cb">
+        <div style="font-size:12px;color:var(--dim);margin-bottom:14px">Add or update individual stocks:</div>
+        <div class="field"><label>NSE Symbol</label><input type="text" id="m-sym" placeholder="e.g. RELIANCE, TCS, INFY" style="text-transform:uppercase"></div>
+        <div class="field"><label>Avg Buy Price (₹)</label><input type="number" id="m-price" placeholder="2450.00" step="0.01"></div>
+        <div class="field"><label>Quantity (shares)</label><input type="number" id="m-qty" placeholder="10" step="0.001"></div>
+        <div class="field"><label>Sector</label>
+          <select id="m-sector">
+            <option>Banking</option><option>IT</option><option>Pharma</option><option>Energy</option>
+            <option>Auto</option><option>FMCG</option><option>Finance</option><option>Metals</option>
+            <option>Realty</option><option>Consumer</option><option>Infrastructure</option><option>Equity</option>
+          </select>
+        </div>
+        <div class="field"><label>Platform</label>
+          <select id="m-plat"><option>Groww</option><option>Zerodha</option><option>Manual</option></select>
+        </div>
+        <div class="field"><label>Notes (optional)</label><input type="text" id="m-notes" placeholder="e.g. Long-term hold, dividend play..."></div>
+        <button class="pill" style="width:100%;padding:10px;margin-top:4px" onclick="addManual()">+ Add / Update Stock</button>
+        <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border)">
+          <button onclick="clearAll()" style="width:100%;padding:9px;background:var(--red-g);border:1px solid rgba(255,71,87,.3);border-radius:7px;color:var(--red);font-size:12px;cursor:pointer;font-family:var(--ui)">🗑️ Clear Entire Portfolio</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SETTINGS ══════════ -->
+<div class="ts" id="tab-settings">
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div class="ct">⚙️ API Configuration</div></div>
+      <div class="cb">
+        <div style="font-size:12px;color:var(--dim);margin-bottom:14px">These are stored locally on your machine only.</div>
+        <div class="field"><label>Anthropic API Key (for AI features)</label><input type="password" id="s-anthropic" placeholder="sk-ant-..."></div>
+        <div class="field"><label>Zerodha API Key</label><input type="text" id="s-z-key" placeholder="Your Zerodha API Key"></div>
+        <div class="field"><label>Zerodha API Secret</label><input type="password" id="s-z-secret" placeholder="Your API Secret"></div>
+        <button class="pill" style="width:100%;padding:10px;margin-top:4px" onclick="saveSettings()">💾 Save Settings</button>
+        <div style="margin-top:16px;padding:12px;background:var(--bg-card2);border-radius:8px;font-size:11px;color:var(--muted);line-height:1.7">
+          <strong style="color:var(--dim)">🔒 Privacy note:</strong> All data is stored locally in <code>data/</code> folder on your machine. Nothing is sent to any external server except:<br>
+          • Anthropic API (for AI responses — your portfolio data is sent)<br>
+          • Zerodha API (for live holdings sync)<br>
+          • Yahoo Finance (for price data — only stock symbols)
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">ℹ️ Backend Status</div></div>
+      <div class="cb">
+        <div id="backend-status">
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg-card2);border-radius:8px;margin-bottom:10px">
+            <span id="api-dot" style="font-size:18px">⏳</span>
+            <div><div style="font-size:13px;font-weight:600" id="api-label">Checking connection...</div>
+              <div style="font-size:11px;color:var(--muted)" id="api-sub">FastAPI backend at localhost:8000</div></div>
+          </div>
+        </div>
+        <div style="padding:14px;background:var(--bg-card2);border-radius:8px;font-size:12px;color:var(--dim);line-height:1.9">
+          <strong style="color:var(--text)">How to run the backend:</strong><br>
+          <code style="color:var(--cyan)">cd backend</code><br>
+          <code style="color:var(--cyan)">pip install -r requirements.txt</code><br>
+          <code style="color:var(--cyan)">ANTHROPIC_API_KEY=sk-ant-xxx python main.py</code><br><br>
+          Then open <code style="color:var(--amber)">http://localhost:8000</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════════════
+const API = window.location.origin + '/api';
+let chatHistory = [];
+let livePortfolio = [];
+
+// ══════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════
+function showTab(id, el) {
+  document.querySelectorAll('.ts').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(t => t.classList.remove('on'));
+  document.getElementById('tab-' + id).classList.add('on');
+  if (el) el.classList.add('on');
+  else document.querySelectorAll('.ntab').forEach(t => { if (t.onclick.toString().includes(`'${id}'`)) t.classList.add('on'); });
+}
+
+// ══════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════
+function toast(msg, type = 'ok', dur = 3500) {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), dur);
+}
+
+// ══════════════════════════════════════════════════════
+// API HELPERS
+// ══════════════════════════════════════════════════════
+async function api(path, opts = {}) {
+  try {
+    const r = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({ detail: r.statusText }));
+      throw new Error(err.detail || r.statusText);
+    }
+    return r.json();
+  } catch (e) {
+    if (e.message.includes('Failed to fetch')) throw new Error('Backend offline. Run: python backend/main.py');
+    throw e;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// PORTFOLIO LOADING & RENDERING
+// ══════════════════════════════════════════════════════
+async function refreshPortfolio() {
+  try {
+    livePortfolio = await api('/portfolio/live');
+    renderKPIs();
+    renderHoldings();
+    renderAllocation();
+    renderTopPerformers();
+    updateExitCount();
+  } catch (e) {
+    console.warn('Portfolio refresh:', e.message);
+  }
+}
+
+function renderKPIs() {
+  if (!livePortfolio.length) return;
+  const total = livePortfolio.reduce((s, x) => s + x.current_value, 0);
+  const inv = livePortfolio.reduce((s, x) => s + x.invested, 0);
+  const pnl = total - inv;
+  const pnlP = ((pnl / inv) * 100).toFixed(2);
+  const today = livePortfolio.reduce((s, x) => s + x.today_pnl, 0);
+  const todayP = ((today / total) * 100).toFixed(2);
+
+  set('k-val', fmt(total));
+  set('k-val-s', `${today >= 0 ? '+' : ''}${fmt(today)} today`, today >= 0 ? 'ks up' : 'ks dn');
+  set('k-pnl', `${pnl >= 0 ? '+' : ''}${fmt(pnl)}`);
+  document.getElementById('k-pnl').className = `kv pulse ${pnl >= 0 ? 'up' : 'dn'}`;
+  set('k-pnl-s', `${pnlP >= 0 ? '+' : ''}${pnlP}% overall`);
+  document.getElementById('k-pnl-s').className = `ks ${pnl >= 0 ? 'up' : 'dn'}`;
+  set('k-today', `${today >= 0 ? '+' : ''}${fmt(today)}`);
+  document.getElementById('k-today').className = `kv ${today >= 0 ? 'up' : 'dn'}`;
+  set('k-today-s', `${todayP >= 0 ? '+' : ''}${todayP}% today`);
+  set('k-inv', fmt(inv));
+  set('k-inv-s', `${livePortfolio.length} stocks across platforms`);
+}
+
+function set(id, html, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = html;
+  if (cls) el.className = cls;
+}
+
+function fmt(n) {
+  return '₹' + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+
+function platTag(p) {
+  if (p === 'Groww') return '<span class="stag tg">Groww</span>';
+  if (p === 'Zerodha') return '<span class="stag tz">Zerodha</span>';
+  return '<span class="stag tm">' + p + '</span>';
+}
+
+function signalBadge(s) {
+  if (s.pnl_pct < -8) return '<span class="sig sr">🔴 EXIT</span>';
+  if (s.pnl_pct > 30) return '<span class="sig sr">💰 BOOK</span>';
+  if (s.day_change_pct > 2) return '<span class="sig sw">📈 MOMENTUM</span>';
+  if (s.pnl_pct > 5) return '<span class="sig sb">✅ HOLD</span>';
+  if (s.pnl_pct < -3) return '<span class="sig sh">⚠️ WATCH</span>';
+  return '<span class="sig sh">⏳ HOLD</span>';
+}
+
+function renderHoldings() {
+  const cnt = document.getElementById('hold-count');
+  if (cnt) cnt.textContent = livePortfolio.length + ' stocks';
+
+  const box = document.getElementById('holdings-tbl');
+  if (!livePortfolio.length) {
+    box.innerHTML = '<div class="empty"><div class="ei">💼</div><div class="et">No holdings</div><div class="ed">Import from a platform or add stocks manually.</div></div>';
+    return;
+  }
+  let h = '<div style="overflow-x:auto"><table class="tbl"><thead><tr>' +
+    '<th>Stock</th><th>Platform</th><th>Qty</th><th>Avg ₹</th><th>Current ₹</th>' +
+    '<th>Invested</th><th>Value</th><th>P&L</th><th>Signal</th><th></th>' +
+    '</tr></thead><tbody>';
+  livePortfolio.forEach(s => {
+    const pnlCls = s.pnl >= 0 ? 'up' : 'dn';
+    h += `<tr>
+      <td><div class="sn">${s.symbol}</div><div class="sm">${s.sector} · NSE</div></td>
+      <td>${platTag(s.platform)}</td>
+      <td class="mono">${s.qty}</td>
+      <td class="mono">₹${s.avg_price.toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
+      <td class="mono ${s.day_change_pct >= 0 ? 'up' : 'dn'}">
+        ₹${s.current_price.toLocaleString('en-IN', {maximumFractionDigits:2})}
+        <div style="font-size:10px">${s.day_change_pct >= 0 ? '+' : ''}${s.day_change_pct}%</div>
+      </td>
+      <td class="mono">₹${s.invested.toLocaleString('en-IN', {maximumFractionDigits:0})}</td>
+      <td class="mono">₹${s.current_value.toLocaleString('en-IN', {maximumFractionDigits:0})}</td>
+      <td class="mono ${pnlCls}">${s.pnl >= 0 ? '+' : ''}₹${Math.abs(s.pnl).toLocaleString('en-IN', {maximumFractionDigits:0})}
+        <div style="font-size:10px">${s.pnl_pct >= 0 ? '+' : ''}${s.pnl_pct.toFixed(1)}%</div>
+      </td>
+      <td>${signalBadge(s)}</td>
+      <td><button onclick="deleteStock('${s.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px" title="Remove">✕</button></td>
+    </tr>`;
+  });
+  h += '</tbody></table></div>';
+  box.innerHTML = h;
+}
+
+function renderAllocation() {
+  const box = document.getElementById('alloc-box');
+  if (!livePortfolio.length) return;
+  const sectors = {}, platforms = {};
+  let total = 0;
+  livePortfolio.forEach(s => {
+    sectors[s.sector] = (sectors[s.sector] || 0) + s.current_value;
+    platforms[s.platform] = (platforms[s.platform] || 0) + s.current_value;
+    total += s.current_value;
+  });
+  const colors = ['#00d4ff', '#00e676', '#a855f7', '#ffa502', '#ff4757', '#17c3b2', '#f59e0b'];
+  let h = '';
+  Object.entries(sectors).sort((a,b) => b[1]-a[1]).forEach(([sec, val], i) => {
+    const p = (val / total * 100).toFixed(1);
+    h += `<div class="arow"><div class="aname">${sec}</div><div class="abar-w"><div class="abar" style="width:${p}%;background:${colors[i % colors.length]}"></div></div><div class="apct">${p}%</div></div>`;
+  });
+  h += `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:8px">By Platform</div>`;
+  const pColors = { Groww: '#a78bfa', Zerodha: '#f59e0b', Manual: '#94a3b8' };
+  Object.entries(platforms).forEach(([p, val]) => {
+    const pct = (val / total * 100).toFixed(1);
+    h += `<div class="arow"><div class="aname">${p}</div><div class="abar-w"><div class="abar" style="width:${pct}%;background:${pColors[p]||'#64748b'}"></div></div><div class="apct">${pct}%</div></div>`;
+  });
+  h += '</div>';
+  box.innerHTML = h;
+}
+
+function renderTopPerformers() {
+  const box = document.getElementById('top-box');
+  if (!livePortfolio.length) return;
+  const sorted = [...livePortfolio].sort((a, b) => b.pnl_pct - a.pnl_pct);
+  let h = '';
+  sorted.slice(0, 6).forEach(s => {
+    h += `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(26,45,69,.4)">
+      <div><div style="font-weight:600;font-size:13px">${s.symbol}</div><div style="font-size:10px;color:var(--muted)">${s.sector} · ${s.platform}</div></div>
+      <div style="text-align:right">
+        <div class="mono ${s.pnl_pct >= 0 ? 'up' : 'dn'}" style="font-size:13px;font-weight:600">${s.pnl_pct >= 0 ? '+' : ''}${s.pnl_pct.toFixed(1)}%</div>
+        <div style="font-size:10px;color:var(--muted)">₹${s.current_price}</div>
+      </div></div>`;
+  });
+  box.innerHTML = h || '<div class="empty"><div class="ed">No data</div></div>';
+}
+
+function updateExitCount() {
+  const urgent = livePortfolio.filter(s => s.pnl_pct < -8 || s.pnl_pct > 30).length;
+  set('k-exits', urgent.toString());
+  set('k-exits-s', urgent > 0 ? `${urgent} need attention` : 'Portfolio healthy');
+  const b = document.getElementById('exit-badge');
+  if (b) b.textContent = urgent;
+}
+
+// ══════════════════════════════════════════════════════
+// MARKET OVERVIEW
+// ══════════════════════════════════════════════════════
+async function loadMarket() {
+  const box = document.getElementById('mkt-box');
+  try {
+    const data = await api('/market/overview');
+    const labels = { NIFTY50: 'NIFTY 50', SENSEX: 'SENSEX', BANKNIFTY: 'BANK NIFTY', NIFTYIT: 'NIFTY IT', NIFTYAUTO: 'NIFTY AUTO', NIFTYPHARMA: 'NIFTY PHARMA' };
+    let h = '';
+    Object.entries(data).forEach(([k, v]) => {
+      const cls = v.change >= 0 ? 'up' : 'dn';
+      h += `<div class="sb3"><span class="sbn">${labels[k]||k}</span><span class="sbv ${cls}">${v.price.toLocaleString('en-IN',{maximumFractionDigits:0})} ${v.change >= 0 ? '+' : ''}${v.change}%</span></div>`;
+    });
+    box.innerHTML = h;
+    buildTicker(data);
+  } catch (e) {
+    box.innerHTML = '<div class="empty" style="padding:12px"><div class="ed">Backend offline</div></div>';
+  }
+}
+
+function buildTicker(mktData) {
+  const syms = Object.keys(mktData);
+  let h = '';
+  for (let i = 0; i < 2; i++) {
+    syms.forEach(sym => {
+      const d = mktData[sym];
+      const cls = d.change >= 0 ? 'u' : 'd';
+      const sign = d.change >= 0 ? '+' : '';
+      h += `<div class="ti"><span class="s">${sym}</span><span class="p">₹${d.price.toLocaleString('en-IN',{maximumFractionDigits:0})}</span><span class="${cls}">${sign}${d.change}%</span></div>`;
+    });
+  }
+  document.getElementById('ticker').innerHTML = h;
+}
+
+// ══════════════════════════════════════════════════════
+// DAILY INSIGHTS
+// ══════════════════════════════════════════════════════
+async function loadInsights() {
+  const box = document.getElementById('insights-box');
+  if (!livePortfolio.length) { box.innerHTML = '<div class="empty"><div class="ei">📤</div><div class="et">No portfolio</div><div class="ed">Import your holdings first.</div></div>'; return; }
+  box.innerHTML = '<div style="padding:20px;color:var(--muted)"><span class="spin"></span>Generating AI insights...</div>';
+  try {
+    const data = await api('/ai/daily-insights');
+    box.innerHTML = `<div style="font-size:12px;line-height:1.8;color:var(--dim);white-space:pre-wrap">${data.insights}</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:10px;font-family:var(--mono)">Generated: ${new Date(data.generated_at).toLocaleTimeString('en-IN')}</div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="empty"><div class="ei">⚠️</div><div class="et">Error</div><div class="ed">${e.message}</div></div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// INTRADAY
+// ══════════════════════════════════════════════════════
+async function loadIntraday() {
+  const box = document.getElementById('intra-box');
+  const prev = document.getElementById('intra-prev');
+  box.innerHTML = '<div style="padding:20px;color:var(--muted)"><span class="spin"></span>Generating AI picks...</div>';
+  try {
+    const data = await api('/ai/intraday-picks');
+    if (!data.picks.length) {
+      box.innerHTML = '<div class="empty"><div class="ei">😴</div><div class="et">No picks</div><div class="ed">Market may be closed or insufficient data.</div></div>';
+      return;
+    }
+    let h = '';
+    data.picks.forEach(p => {
+      h += `<div class="ip">
+        <div class="iph">
+          <div style="display:flex;align-items:center;gap:9px"><div class="ipn">${p.symbol}</div><span class="ipt ${p.direction==='LONG'?'long':'short'}">${p.direction}</span><span class="badge bc">${p.confidence}</span></div>
+          <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${p.time_frame}</span>
+        </div>
+        <div class="levels">
+          <div class="lv en"><div class="ll">Entry Zone</div><div class="lval">₹${p.entry_low}–${p.entry_high}</div></div>
+          <div class="lv tg"><div class="ll">Targets</div><div class="lval">₹${p.target1} / ₹${p.target2}</div></div>
+          <div class="lv sl"><div class="ll">Stop Loss</div><div class="lval">₹${p.stop_loss}</div></div>
+        </div>
+        <div class="pr">📌 ${p.reason}</div>
+        <div class="rr">⚖️ R:R = ${p.risk_reward}</div>
+      </div>`;
+    });
+    h += `<div style="font-size:10px;color:var(--muted);margin-top:8px;font-family:var(--mono)">⚠️ Educational only. Always use stop-loss. Generated: ${new Date(data.generated_at).toLocaleTimeString('en-IN')}</div>`;
+    box.innerHTML = h;
+    if (prev) prev.innerHTML = h;
+  } catch (e) {
+    box.innerHTML = `<div class="empty"><div class="ei">⚠️</div><div class="et">Error</div><div class="ed">${e.message}</div></div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// EXIT SIGNALS
+// ══════════════════════════════════════════════════════
+async function loadExitSignals() {
+  const box = document.getElementById('exit-box');
+  if (!livePortfolio.length) { box.innerHTML = '<div class="empty"><div class="ei">📤</div><div class="et">No portfolio</div></div>'; return; }
+  box.innerHTML = '<div style="padding:20px;color:var(--muted)"><span class="spin"></span>AI scanning for exit signals...</div>';
+  try {
+    const data = await api('/ai/exit-signals');
+    const badge = document.getElementById('exit-badge');
+    if (badge) badge.textContent = data.signals.length;
+    set('k-exits', data.signals.length.toString());
+
+    if (!data.signals.length) {
+      box.innerHTML = '<div class="empty"><div class="ei">✅</div><div class="et">All clear!</div><div class="ed">No exit signals. Your portfolio looks healthy.</div></div>';
+      return;
+    }
+    const urgencyMap = { HIGH: 'urg', MEDIUM: 'warn', LOW: 'warn' };
+    const iconMap = { HIGH: '🔴', MEDIUM: '🟡', LOW: '⚪' };
+    let h = '';
+    data.signals.forEach(sig => {
+      const u = urgencyMap[sig.urgency] || 'warn';
+      h += `<div class="ea ${u}">
+        <div class="eicon">${iconMap[sig.urgency]||'🟡'}</div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;align-items:start">
+            <div class="estock">${sig.symbol} <span class="badge ${u==='urg'?'br':'ba'}">${sig.signal}</span></div>
+            ${platTag(livePortfolio.find(s=>s.symbol===sig.symbol)?.platform||'—')}
+          </div>
+          <div class="ereason">${sig.reason}</div>
+          <div class="eaction">→ ${sig.action}</div>
+        </div>
+      </div>`;
+    });
+    h += `<div style="font-size:10px;color:var(--muted);margin-top:8px;font-family:var(--mono)">Generated: ${new Date(data.generated_at).toLocaleTimeString('en-IN')}</div>`;
+    box.innerHTML = h;
+  } catch (e) {
+    box.innerHTML = `<div class="empty"><div class="ei">⚠️</div><div class="et">Error</div><div class="ed">${e.message}</div></div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// AI CHAT
+// ══════════════════════════════════════════════════════
+function addBubble(role, text) {
+  const msgs = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = `bubble ${role}`;
+  const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  d.innerHTML = `<div class="bm">${role==='ai'?'🤖 StockSense AI':'👤 You'} · ${time}</div>${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  return d;
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chat-in');
+  const btn = document.getElementById('send-btn');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  btn.disabled = true;
+  addBubble('user', msg);
+
+  const typingBubble = addBubble('ai', '<div class="typing"><span></span><span></span><span></span></div>');
+  try {
+    const data = await api('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message: msg, history: chatHistory })
+    });
+    typingBubble.innerHTML = `<div class="bm">🤖 StockSense AI · ${new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'})}</div>${data.reply.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}`;
+    chatHistory.push({ role: 'user', content: msg });
+    chatHistory.push({ role: 'assistant', content: data.reply });
+    if (chatHistory.length > 12) chatHistory = chatHistory.slice(-12);
+  } catch (e) {
+    typingBubble.innerHTML = `<div class="bm">🤖 Error</div>⚠️ ${e.message}`;
+  }
+  btn.disabled = false;
+}
+
+function qask(q) {
+  showTab('ai');
+  setTimeout(() => { document.getElementById('chat-in').value = q; sendChat(); }, 150);
+}
+
+function aiPortfolioAnalysis() { qask('Give me a full portfolio analysis: health score, what to exit, what to hold, diversification gaps and top stock ideas to add.'); }
+
+// ══════════════════════════════════════════════════════
+// PORTFOLIO CRUD
+// ══════════════════════════════════════════════════════
+async function addManual() {
+  const sym = document.getElementById('m-sym').value.trim().toUpperCase();
+  const price = parseFloat(document.getElementById('m-price').value);
+  const qty = parseFloat(document.getElementById('m-qty').value);
+  const sector = document.getElementById('m-sector').value;
+  const plat = document.getElementById('m-plat').value;
+  const notes = document.getElementById('m-notes').value;
+  if (!sym || !price || !qty) { toast('Fill all required fields', 'err'); return; }
+  try {
+    await api('/portfolio/add', { method: 'POST', body: JSON.stringify({ symbol: sym, avg_price: price, qty, sector, platform: plat, notes }) });
+    toast(`✅ ${sym} added!`);
+    ['m-sym','m-price','m-qty','m-notes'].forEach(id => document.getElementById(id).value = '');
+    refreshPortfolio();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function deleteStock(id) {
+  if (!confirm('Remove this stock?')) return;
+  try {
+    await api('/portfolio/' + id, { method: 'DELETE' });
+    toast('Stock removed');
+    refreshPortfolio();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function clearAll() {
+  if (!confirm('Clear ENTIRE portfolio? This cannot be undone.')) return;
+  await api('/portfolio', { method: 'DELETE' });
+  livePortfolio = [];
+  toast('Portfolio cleared', 'info');
+  refreshPortfolio();
+}
+
+// ══════════════════════════════════════════════════════
+// CSV UPLOAD
+// ══════════════════════════════════════════════════════
+async function uploadCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const platform = document.getElementById('csv-platform').value;
+  const fd = new FormData();
+  fd.append('file', file);
+  toast(`⏳ Parsing ${file.name}...`, 'info', 5000);
+  try {
+    const r = await fetch(`${API}/import/csv?platform=${encodeURIComponent(platform)}`, { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail);
+    toast(`✅ Imported ${data.imported} stocks from ${file.name}`);
+    refreshPortfolio();
+  } catch (e) { toast(e.message, 'err'); }
+  e.target.value = '';
+}
+
+// ══════════════════════════════════════════════════════
+// IMAGE / PDF UPLOAD
+// ══════════════════════════════════════════════════════
+async function uploadImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const platform = document.getElementById('img-platform').value;
+  const fd = new FormData();
+  fd.append('file', file);
+  toast(`🤖 AI reading ${file.name}...`, 'info', 8000);
+  try {
+    const r = await fetch(`${API}/import/image?platform=${encodeURIComponent(platform)}`, { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail);
+    toast(`✅ AI extracted ${data.imported} stocks from screenshot!`);
+    refreshPortfolio();
+  } catch (e) { toast(e.message, 'err'); }
+  e.target.value = '';
+}
+
+// ══════════════════════════════════════════════════════
+// ZERODHA
+// ══════════════════════════════════════════════════════
+async function zerodhaLogin() {
+  const key = document.getElementById('z-apikey').value.trim();
+  const secret = document.getElementById('z-apisecret').value.trim();
+  if (!key || !secret) { toast('Enter API Key and Secret first', 'err'); return; }
+  await api('/settings', { method: 'POST', body: JSON.stringify({ zerodha_api_key: key, zerodha_api_secret: secret }) });
+  try {
+    const data = await api('/zerodha/login-url');
+    window.open(data.url, '_blank');
+    document.getElementById('z-status').innerHTML = `<span style="color:var(--amber)">✅ Login URL opened. After login, paste the <code>request_token</code> from the redirect URL below.</span>`;
+    showZerodhaToken();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function showZerodhaToken() { document.getElementById('z-token-row').style.display = 'block'; }
+
+async function zerodhaConnect() {
+  const rt = document.getElementById('z-reqtoken').value.trim();
+  if (!rt) { toast('Paste request_token first', 'err'); return; }
+  const key = document.getElementById('z-apikey').value.trim();
+  const secret = document.getElementById('z-apisecret').value.trim();
+  toast('⏳ Connecting to Zerodha...', 'info');
+  try {
+    const conn = await api('/zerodha/connect', { method: 'POST', body: JSON.stringify({ api_key: key, api_secret: secret, request_token: rt }) });
+    toast(`✅ Connected as ${conn.user}! Importing holdings...`);
+    const hold = await api('/zerodha/holdings');
+    toast(`✅ Imported ${hold.imported} holdings from Zerodha`);
+    refreshPortfolio();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ══════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════
+async function saveSettings() {
+  const key = document.getElementById('s-anthropic').value.trim();
+  const zk = document.getElementById('s-z-key').value.trim();
+  const zs = document.getElementById('s-z-secret').value.trim();
+  if (!key && !zk) { toast('Enter at least one key', 'err'); return; }
+  toast('Settings saved locally. Note: Anthropic key must be set via env var ANTHROPIC_API_KEY when starting the server.', 'info', 5000);
+  await api('/settings', { method: 'POST', body: JSON.stringify({ zerodha_api_key: zk, zerodha_api_secret: zs }) }).catch(()=>{});
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════
+function exportCSV() {
+  if (!livePortfolio.length) { toast('No data to export', 'err'); return; }
+  let csv = 'Symbol,Qty,Avg Price,Current Price,Invested,Current Value,P&L,P&L %,Platform,Sector\n';
+  livePortfolio.forEach(s => {
+    csv += `${s.symbol},${s.qty},${s.avg_price},${s.current_price},${s.invested},${s.current_value},${s.pnl},${s.pnl_pct}%,${s.platform},${s.sector}\n`;
+  });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download = 'stocksense_portfolio.csv'; a.click();
+}
+
+// ══════════════════════════════════════════════════════
+// MARKET TIME
+// ══════════════════════════════════════════════════════
+function updateMarketTime() {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const h = now.getHours(), m = now.getMinutes(), d = now.getDay();
+  const open = d >= 1 && d <= 5 && (h > 9 || (h === 9 && m >= 15)) && (h < 15 || (h === 15 && m <= 30));
+  const el = document.getElementById('mtime');
+  if (el) { el.textContent = open ? 'OPEN' : 'CLOSED'; el.style.color = open ? 'var(--green)' : 'var(--red)'; }
+}
+
+// ══════════════════════════════════════════════════════
+// BACKEND HEALTH
+// ══════════════════════════════════════════════════════
+async function checkBackend() {
+  try {
+    await fetch(API + '/market/overview');
+    document.getElementById('api-dot').textContent = '✅';
+    document.getElementById('api-label').textContent = 'Backend connected';
+    document.getElementById('api-label').style.color = 'var(--green)';
+    document.getElementById('api-sub').textContent = 'FastAPI backend connected';
+  } catch {
+    document.getElementById('api-dot').textContent = '❌';
+    document.getElementById('api-label').textContent = 'Backend offline';
+    document.getElementById('api-label').style.color = 'var(--red)';
+    document.getElementById('api-sub').textContent = 'Run: cd backend && python main.py';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+updateMarketTime();
+setInterval(updateMarketTime, 60000);
+checkBackend();
+loadMarket();
+refreshPortfolio();
+
+// Auto-refresh every 2 minutes
+setInterval(() => { loadMarket(); refreshPortfolio(); }, 120000);
+</script>
+</body>
+</html>
